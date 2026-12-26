@@ -28,7 +28,9 @@ def subtitles(path, duration, issues):
             if lines
             else None
         )
-        if not match or any("-->" in line for line in lines[1:]):
+        if not match or any(
+            re.match(STAMP + r"\s*-->", line.strip()) for line in lines[1:]
+        ):
             issues.append({"kind": "malformed", "block": i})
             continue
         start, end = ms(match.groups()[:4]), ms(match.groups()[4:])

@@ -8,12 +8,16 @@ import re
 import unicodedata
 from pathlib import Path
 
+# Limit width folding to ASCII equivalents. Compatibility folding can turn 10² into 102.
+WIDTH = {i: i - 0xFEE0 for i in range(0xFF01, 0xFF5F)}
+WIDTH[0x3000] = 32
+
 DAYS = "一二三四五六日"
 EN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
 def canonical(k, s):
-    v = " ".join(unicodedata.normalize("NFKC", s).split())
+    v = " ".join(unicodedata.normalize("NFC", s.translate(WIDTH)).split())
     if k == "date":
         if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v):
             raise ValueError()
@@ -49,10 +53,12 @@ def check():
         raise ValueError("Use source first and distinct field names")
     issues = []
     matrix = {}
+    raw = {}
     for row in data[1:]:
         if len(row) != len(cols) or not row[0].strip() or row[0].strip() in matrix:
             raise ValueError("Check row lengths and unique source names")
         source = row[0].strip()
+        raw[source] = dict(zip(cols[1:], row[1:]))
         values = matrix[source] = {}
         for k, v in zip(cols[1:], row[1:]):
             if v.strip() == "-":
@@ -86,7 +92,7 @@ def check():
             issues.append({"kind": "conflict", "field": k, "values": group})
         elif len(group) < 2:
             issues.append({"kind": "not_compared", "field": k})
-    return {"normalized": matrix, "issues": issues}
+    return {"raw": raw, "normalized": matrix, "issues": issues}
 
 
 if __name__ == "__main__":

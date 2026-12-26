@@ -13,7 +13,7 @@ Check what the recipient would actually receive. Distinguish the package from wo
 
 ### Inventory
 
-`python scripts/check.py package --manifest required.txt` walks a stable local directory and reads regular files for SHA-256. Keep the UTF-8 manifest outside the package, with one exact relative path per line using forward slashes. No globs. Omit --manifest for inventory only. The helper skips links, special files and .git directories. Avoid live changing folders and cloud placeholders. Review name heuristics manually. Hashes cannot establish approval or content safety.
+`python scripts/check.py package --manifest required.txt` walks a stable local directory and reads regular files for SHA-256. Keep the UTF-8 manifest outside the package, with one exact relative path per line using forward slashes. No globs. Omit --manifest for inventory only. The helper skips links, special files and .git directories. Avoid live changing folders and cloud placeholders. Review name heuristics manually. For example, .key may be a legitimate Keynote presentation or sensitive key material. Confirm the expected file type before recommending exclusion. Hashes cannot establish approval or content safety.
 
 ## Evidence and decision
 

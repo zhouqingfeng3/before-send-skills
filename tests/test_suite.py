@@ -443,3 +443,25 @@ class Suite(unittest.TestCase):
             self.assertEqual(
                 [t["black_duration"] for t in times], [0.5] if frames == 15 else []
             )
+
+    def test_superscripts(self):
+        data = self.write(
+            "matrix", "source,area,fee\na,10² 平方米,２９９\nb,102 平方米,299"
+        )
+        r = self.probe("event", data)
+        self.assertEqual([i["field"] for i in r["issues"]], ["area"])
+        self.assertEqual(r["raw"]["a"]["fee"], "２９９")
+        self.probe(
+            "feedback",
+            self.write("r", '[{"id":"x","forbid":["102"]}]'),
+            self.write("v", "10²"),
+            code=0,
+        )
+
+    def test_teaching_arrow(self):
+        f = self.write("a.srt", "1\n00:00:00,000 --> 00:00:01,000\nA --> B")
+        self.probe("video", "--srt", f, code=0)
+        f.write_text(
+            "1\n00:00:00,000 --> 00:00:01,000\nA\n2\n00:00:01,000 --> 00:00:02,000\nB"
+        )
+        self.assertEqual(self.kinds("video", "--srt", f), {"malformed"})
