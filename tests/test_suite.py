@@ -522,3 +522,22 @@ class Suite(unittest.TestCase):
             "delivery", package, "--manifest", self.write("list", "report.txt")
         )
         self.assertEqual(r["issues"][0]["case_or_unicode_variants"], ["Report.txt"])
+
+    def test_invisible_text_and_index_order(self):
+        f = self.write(
+            "empty.srt",
+            "2\n00:00:00,000 --> 00:00:01,000\n<i>\u200b</i>\n\n1\n00:00:01,000 --> 00:00:02,000\nB",
+        )
+        self.assertEqual(
+            self.kinds("video", "--srt", f), {"empty_caption", "reversed_index"}
+        )
+
+    def test_manifest_in_package(self):
+        self.write("file", "OK")
+        self.probe(
+            "delivery",
+            self.work,
+            "--manifest",
+            self.write("manifest", "manifest\nfile"),
+            code=2,
+        )

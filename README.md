@@ -51,6 +51,33 @@ $beforesend-feedback 请读 examples/feedback/ 下的 brief.txt、original.txt �
 
 单张海报校样选 poster，跨渠道公告选 event。核对内容选 document，清点目录选 delivery。无需手写规则，直接给助手原始材料、权威版本和要检查的范围即可。
 
+<details>
+<summary>复制其他五个示例请求</summary>
+
+在仓库根目录打开助手，每次复制一条。
+
+```text
+$beforesend-document 以 examples/documents/prices.xlsx 的 Approved 表为准，核对同目录的演示稿和 Word 定稿，标出差额及残留内容。
+```
+
+```text
+$beforesend-event 用 examples/event/matrix.csv 第一条数据做基准，按渠道列出日期、时间、场地和票价要改的地方。
+```
+
+```text
+$beforesend-video 根据 examples/video/brief.txt 检查同目录字幕的票价和时序，说明哪些结论需要看成片。
+```
+
+```text
+$beforesend-poster 按 examples/poster/brief.txt 和 expected.txt 检查同目录的 launch.png。只在本地核对二维码。
+```
+
+```text
+$beforesend-delivery 用 examples/delivery/manifest.txt 清点同目录的 package 文件夹，给出增补和排除建议，不改动原件。
+```
+
+</details>
+
 ## 能力与边界
 
 - 改稿文字规则、活动 CSV、Office 文本索引、目录清点和 SRT 检查只用 Python 标准库。每个 Skill 的 `scripts/check.py --help` 列出参数。[完整命令与输入规格](examples/README.md)。
@@ -58,6 +85,26 @@ $beforesend-feedback 请读 examples/feedback/ 下的 brief.txt、original.txt �
 - 图片文字、语音、PDF 及页面渲染依赖客户端工具。Office 索引不计算公式。字幕无法证明实际口播，二维码匹配无法证明落地页可用。看不到的内容必须标为待核验。
 - 脚本本地处理，不发送文件。助手和客户端可能使用云服务。敏感材料先脱敏，勿把含全文、路径或客户数据的输出提交到公开仓库。仅在可信环境处理文件，对未知文件请使用隔离环境。
 - 结果分为**暂缓、待核验、已查范围内未见阻断项**。请在发布前人工复核。
+
+### 可选海报环境
+
+以下命令在仓库根目录运行，无需激活虚拟环境。让助手检查你自己的海报时，告诉它使用这里的解释器。
+
+macOS / Linux
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-poster.txt
+.venv/bin/python demo.py --poster
+```
+
+Windows PowerShell
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-poster.txt
+.\.venv\Scripts\python.exe demo.py --poster
+```
 
 ## 参与开发
 

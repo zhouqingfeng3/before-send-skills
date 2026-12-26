@@ -15,7 +15,7 @@ Compare feedback to a revision. A status report requires the requests and the cu
 
 Run `python scripts/check.py rules.json revision.txt` on UTF-8 text or a faithful transcript. Create a JSON array such as
 `[{"id":"F1","require":["Price 299"],"forbid":["Price 199"]},{"id":"F2","lines":[2,5],"forbid":["OldCo"]}]`.
-Each term is tested separately within individual lines. Optional inclusive line numbers start at 1 in the current text. Map them back to the actual file. Matching folds case and width, preserves Chinese list commas (`，`), guards adjacent digits and decimal/grouping separators between digits and otherwise uses substrings. Inspect ASCII comma-separated lists separately since 1,299 may be one amount or two items. Verify decimals, context, whitespace, text split across lines, translations and visual requests separately. A match alone cannot prove full compliance.
+Each term is tested separately within individual lines. Optional inclusive line numbers start at 1 in the current text. Map them back to the actual file. Matching folds case and width, preserves Chinese list commas (`，`), guards adjacent digits and decimal/grouping separators between digits and otherwise uses substrings. Inspect ASCII comma-separated lists separately since 1,299 may be one amount or two items. Verify decimals, context, whitespace, text split across lines, translations and visual requests separately. Anchor numbers to their labels and units. For example, require “Door 399” rather than just “399” if the same line also lists a student price. A match alone cannot prove full compliance.
 
 ## Evidence and decision
 

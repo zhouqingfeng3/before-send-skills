@@ -23,3 +23,12 @@ python3 skills/beforesend-poster/scripts/check.py examples/poster/launch.png --s
 Exit 0 = no local flags in scope. Exit 1 = review JSON issues (including incomplete Office reads). Exit 2 = bad arguments, invalid input or dependency failure. Diagnostics may be on stderr. The demo wrapper expects flags and returns 0 when fixtures trigger review.
 
 [Worked review · 示例报告](REPORT.md)
+
+## Client smoke test · 客户端验收
+
+1. Install one skill, restart the client and select `$beforesend-feedback` in Codex or `/beforesend-feedback` in Claude Code. 在仓库目录打开新会话，确认技能出现在选择列表。
+2. Ask it to review only the three TXT inputs in [feedback](feedback/). Expect the latest price, exact residual line and a separate unverified visual request. 仅提供三份 TXT 文件，核对当前有效要求和证据。
+3. Outside the originals, copy revision.txt and change only the footer price to 299. Re-run with that copy. The text defect should close while the visual request stays unverified. 在临时副本修正页尾后复核，版面要求仍需看图。
+4. Compare with the [worked review](REPORT.md). Confirm no source changes or outgoing messages. 复核前后原件应保持不变。
+
+For a document review, ask for the approved ticket type and tax basis alongside the figure. A correct price for another tier does not clear a wrong one. 对同一行多个票种，必须按票种核对，单独匹配金额不足以证明正确。

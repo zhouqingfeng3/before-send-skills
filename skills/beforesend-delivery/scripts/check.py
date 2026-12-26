@@ -26,6 +26,8 @@ def check():
         raise ValueError("Choose a real folder")
     expected = set()
     if a.manifest:
+        if a.manifest.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Keep the manifest outside the package")
         for path in a.manifest.read_text(encoding="utf-8-sig").splitlines():
             if not path.strip():
                 continue

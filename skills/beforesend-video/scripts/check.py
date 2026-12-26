@@ -5,6 +5,7 @@ import json
 import math
 import re
 import subprocess
+import unicodedata
 from pathlib import Path
 
 STAMP = r"(\d{2,}):([0-5]\d):([0-5]\d)[,.](\d{3})"
@@ -19,13 +20,17 @@ def subtitles(path, duration, issues):
     raw = path.read_text(encoding="utf-8-sig").strip()
     latest = previous = -1
     seen = set()
+    last_index = -1
     blocks = re.split(r"\n(?:[ \t]*\n)+", raw)
     for i, block in enumerate(blocks, 1):
         lines = block.splitlines()
-        if lines and lines[0].strip().isdigit():
+        if lines and lines[0].strip().isdecimal():
             index = lines.pop(0).strip().lstrip("0") or "0"
             if index in seen:
                 issues.append({"kind": "duplicate_index", "block": i, "index": index})
+            elif int(index) < last_index:
+                issues.append({"kind": "reversed_index", "block": i, "index": index})
+            last_index = int(index)
             seen.add(index)
         match = (
             re.fullmatch(STAMP + r"\s*-->\s*" + STAMP, lines[0].strip())
@@ -42,7 +47,16 @@ def subtitles(path, duration, issues):
         def add(kind, i=i, start=start, end=end):
             issues.append({"kind": kind, "block": i, "start_ms": start, "end_ms": end})
 
-        if not "".join(lines[1:]).strip():
+        content = re.sub(
+            r"</?(?:b|i|u|font)(?:\s+[^>]*)?>",
+            "",
+            "".join(lines[1:]),
+            flags=re.IGNORECASE,
+        )
+        if not any(
+            not c.isspace() and unicodedata.category(c) not in {"Cf", "Cc"}
+            for c in content
+        ):
             add("empty_caption")
         if end <= start:
             add("nonpositive_duration")
