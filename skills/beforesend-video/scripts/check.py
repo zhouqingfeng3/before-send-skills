@@ -71,7 +71,9 @@ def scan(path, issues):
         "-map",
         "0:a:0?",
         "-vf",
-        "blackdetect=d=0.5:pix_th=0.1",
+        # At EOF blackdetect measures to the final frame PTS, excluding its duration.
+        # Clone once to include the last frame for constant-rate input.
+        "tpad=stop=1:stop_mode=clone,blackdetect=d=0.5:pix_th=0.1",
         "-af",
         "silencedetect=n=-50dB:d=1",
         "-f",
@@ -133,7 +135,13 @@ def check():
         report["blocks"] = subtitles(a.srt, a.duration, issues)
         report["duration_s"] = a.duration
     if a.media:
-        report["scan"] = scan(a.media, issues)
+        try:
+            report["scan"] = scan(a.media, issues)
+        except (ValueError, OSError, RuntimeError) as exc:
+            if not a.srt:
+                raise
+            issues.append({"kind": "media_unchecked", "reason": str(exc)})
+            report["error"] = str(exc)
     return report
 
 
@@ -147,4 +155,6 @@ if __name__ == "__main__":
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         sys.exit(2)
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    if "error" in report:
+        sys.exit(2)
     sys.exit(1 if report["issues"] else 0)

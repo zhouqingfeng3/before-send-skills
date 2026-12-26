@@ -4,8 +4,8 @@
 
 Catch the one edit that slipped through. Six independent Agent Skills for Codex and Claude Code review evidence before you send a file or publish a campaign.
 
-> **Hold** — The headline says 299 CNY. The footer still says 199 CNY.  
-> The client withdrew 269 CNY at 09:10. Update line 3 and verify the exported footer.  
+> **Hold** — The headline says 299 CNY. The footer still says 199 CNY.<br>
+> The client withdrew 269 CNY at 09:10. Update line 3 and verify the exported footer.<br>
 > “Make it lighter” needs a visual review. Only plain text was supplied.
 
 ## Quick start

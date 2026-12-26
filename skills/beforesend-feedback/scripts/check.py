@@ -16,7 +16,18 @@ def check():
     p.add_argument("rules", type=Path)
     p.add_argument("revision", type=Path)
     a = p.parse_args()
-    rules = json.loads(a.rules.read_text(encoding="utf-8-sig"))
+
+    def unique_fields(pairs):
+        fields = {}
+        for key, value in pairs:
+            if key in fields:
+                raise ValueError(f"Duplicate rule field: {key}")
+            fields[key] = value
+        return fields
+
+    rules = json.loads(
+        a.rules.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields
+    )
     lines = [
         normalize(s) for s in a.revision.read_text(encoding="utf-8-sig").splitlines()
     ]
@@ -49,9 +60,9 @@ def check():
             for term in terms:
                 s = normalize(term)
                 pattern = (
-                    (r"(?<!\d)" if s[0].isdigit() else "")
+                    (r"(?<!\d)(?<!\d[.,])" if s[0].isdigit() else "")
                     + re.escape(s)
-                    + (r"(?!\d)" if s[-1].isdigit() else "")
+                    + (r"(?!\d|[.,]\d)" if s[-1].isdigit() else "")
                 )
                 hits = [
                     i

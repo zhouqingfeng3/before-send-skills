@@ -150,7 +150,7 @@ class Suite(unittest.TestCase):
         with zipfile.ZipFile(path, "w") as z:
             z.writestr(
                 "xl/workbook.xml",
-                '<r xmlns:s="urn:ss"><sheet name="A" s:id="rId1"/></r>',
+                '<r xmlns:s="urn:ss"><sheets><sheet name="A" s:id="rId1"/></sheets></r>',
             )
             z.writestr(
                 "xl/_rels/workbook.xml.rels", '<r><i Id="rId1" Target="sheet.xml"/></r>'
@@ -296,3 +296,150 @@ class Suite(unittest.TestCase):
             self.write("qr", "https://example.org/old"),
             code=0,
         )
+
+    def test_combined_partial(self):
+        r = self.probe(
+            "video",
+            "--srt",
+            EX / "video/launch.srt",
+            "--media",
+            self.work / "absent.mp4",
+            code=2,
+        )
+        self.assertEqual(
+            {x["kind"] for x in r["issues"]}, {"media_unchecked", "overlap"}
+        )
+
+    def test_ambiguous_number(self):
+        r = self.write("r", '[{"id":"n","require":["299"]}]')
+        self.assertEqual(
+            self.probe("feedback", r, self.write("v", "299.99 / 1,299"))["issues"][0][
+                "reason"
+            ],
+            "missing",
+        )
+
+    def test_duplicate_json_field(self):
+        r = self.write("r", '[{"id":"n","require":["x"],"require":["y"]}]')
+        self.probe("feedback", r, self.write("v", "y"), code=2)
+
+    def test_chinese_placeholder(self):
+        self.assertEqual(
+            self.kinds("document", self.write("v.txt", "客户XXX公司")), {"placeholder"}
+        )
+
+    def test_word_boundaries(self):
+        path = self.work / "x.docx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr(
+                "word/document.xml",
+                "<r><p><t>3</t><tab/><t>99</t><br/><t>9</t></p></r>",
+            )
+        self.assertEqual(
+            self.probe("document", path, code=0)["records"][0]["text"], "3\t99\n9"
+        )
+
+    def test_installed_standalone(self):
+        dest = self.work / "installed"
+        self.assertEqual(
+            invoke(ROOT / "install.py", "--dest", dest, "--only", "event").returncode, 0
+        )
+        result = invoke(
+            dest / "beforesend-event/scripts/check.py", EX / "event/matrix.csv"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(json.loads(result.stdout)["issues"]), 4)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "requires FFmpeg")
+    def test_no_audio(self):
+        path = self.work / "no-audio.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=red:s=160x120:d=2",
+                "-c:v",
+                "mpeg4",
+                str(path),
+            ],
+            check=True,
+        )
+        self.assertEqual(self.kinds("video", "--media", path), {"check_audio_track"})
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "requires FFmpeg")
+    def test_av_clean(self):
+        path = self.work / "clean.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=red:s=160x120:d=2",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=500:duration=2",
+                "-shortest",
+                "-c:v",
+                "mpeg4",
+                "-c:a",
+                "aac",
+                str(path),
+            ],
+            check=True,
+        )
+        self.probe("video", "--media", path, code=0)
+
+    def test_powerpoint_sections_and_notes(self):
+        path = self.work / "sections.pptx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr(
+                "ppt/presentation.xml",
+                '<p xmlns:r="urn:r" xmlns:p14="urn:p14"><sldIdLst><sldId r:id="r2"/><sldId r:id="r1"/></sldIdLst><ext><p14:sldIdLst><p14:sldId id="250"/></p14:sldIdLst></ext></p>',
+            )
+            z.writestr(
+                "ppt/_rels/presentation.xml.rels",
+                '<r><i Id="r1" Target="slides/slide1.xml"/><i Id="r2" Target="slides/slide2.xml"/></r>',
+            )
+            z.writestr("ppt/slides/slide1.xml", "<s><p><t>second</t></p></s>")
+            z.writestr("ppt/slides/slide2.xml", "<s><p><t>first</t></p></s>")
+            z.writestr(
+                "ppt/notesSlides/notesSlide1.xml", "<r><sp><p><t>Note</t></p></sp></r>"
+            )
+        r = self.probe("document", path)
+        self.assertEqual([i["text"] for i in r["records"]], ["first", "second"])
+        self.assertEqual([i["kind"] for i in r["issues"]], ["speaker_notes"])
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "requires FFmpeg")
+    def test_final_black_frame_boundary(self):
+        for frames in [14, 15]:
+            path = self.work / f"black-{frames}.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    f"color=red:s=160x120:r=30:d=2,drawbox=enable='gte(n,60-{frames})':color=black:t=fill",
+                    "-c:v",
+                    "mpeg4",
+                    str(path),
+                ],
+                check=True,
+            )
+            r = self.probe("video", "--media", path)
+            times = [
+                i["seconds"] for i in r["issues"] if i["kind"] == "inspect_interval"
+            ]
+            self.assertEqual(
+                [t["black_duration"] for t in times], [0.5] if frames == 15 else []
+            )

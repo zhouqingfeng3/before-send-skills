@@ -5,6 +5,7 @@ import json
 import posixpath
 import re
 import zipfile
+import zlib
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -18,7 +19,16 @@ def children(el, tag):
 
 
 def text(el):
-    return "".join(t.text or "" for t in children(el, "t"))
+    parts = []
+    for node in el.iter():
+        tag = local(node.tag)
+        if tag == "t":
+            parts.append(node.text or "")
+        elif tag in ("br", "cr"):
+            parts.append("\n")
+        elif tag == "tab":
+            parts.append("\t")
+    return "".join(parts)
 
 
 class Office:
@@ -65,7 +75,15 @@ class Office:
             for r in rels
             if r.get("TargetMode") != "External"
         }
-        for item in children(self.xml(f"{base}/{main}.xml"), tag):
+        root = self.xml(f"{base}/{main}.xml")
+        # Section lists in PowerPoint extensions also contain sldId elements.
+        container = "sldIdLst" if base == "ppt" else "sheets"
+        lists = [node for node in root if local(node.tag) == container]
+        if len(lists) != 1:
+            raise ValueError(f"Expected one {container} list")
+        for item in lists[0]:
+            if local(item.tag) != tag:
+                continue
             key = next((v for k, v in item.attrib.items() if k.endswith("}id")), None)
             if not key or not targets.get(key):
                 raise ValueError("Missing internal relationship")
@@ -153,7 +171,9 @@ def inspect(path, issues, records, terms):
             return
         records.append({"file": str(path), "at": where, "text": value})
         if re.search(
-            r"\b(?:TBD|TODO|X{3,})\b|待填写|待补充|\{\{[^{}]+\}\}", value, re.IGNORECASE
+            r"(?<![a-z0-9])(?:TBD|TODO|X{3,})(?![a-z0-9])|待填写|待补充|\{\{[^{}]+\}\}",
+            value,
+            re.IGNORECASE,
         ):
             flag("placeholder", where)
         if any(t.casefold() in value.casefold() for t in terms):
@@ -187,6 +207,7 @@ def check():
         try:
             inspect(path, issues, records, a.watch)
         except (
+            zlib.error,
             zipfile.BadZipFile,
             ET.ParseError,
             OSError,

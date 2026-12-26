@@ -2,9 +2,11 @@
 
 import argparse
 import shutil
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent / "skills"
+FILES = ("SKILL.md", "agents/openai.yaml", "scripts/check.py")
 NAMES = ("delivery", "document", "event", "feedback", "poster", "video")
 
 
@@ -30,10 +32,7 @@ def main():
     for name in sorted(set(a.only or NAMES)):
         src = ROOT / ("beforesend-" + name)
         out = dest / src.name
-        if (
-            not (src / "SKILL.md").is_file()
-            or not (src / "scripts" / "check.py").is_file()
-        ):
+        if any(not (src / part).is_file() for part in FILES):
             p.error(f"Incomplete source: {src}")
         if src.is_symlink() or any(i.is_symlink() for i in src.rglob("*")):
             p.error(f"Symlink in source: {src}")
@@ -44,15 +43,16 @@ def main():
         pairs.append((src, out))
     for src, out in pairs:
         if not a.dry_run:
-            shutil.copytree(
-                src,
-                out,
-                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
-            )
+            out.mkdir(parents=True, exist_ok=False)
+            for part in FILES:
+                (out / part).parent.mkdir(exist_ok=True)
+                shutil.copy2(src / part, out / part)
         print(("Would install " if a.dry_run else "Installed ") + str(out))
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         main()
     except OSError as exc:
