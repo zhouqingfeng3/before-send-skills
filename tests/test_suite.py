@@ -414,7 +414,7 @@ class Suite(unittest.TestCase):
                 "ppt/notesSlides/notesSlide1.xml", "<r><sp><p><t>Note</t></p></sp></r>"
             )
         r = self.probe("document", path)
-        self.assertEqual([i["text"] for i in r["records"]], ["first", "second"])
+        self.assertEqual([i["text"] for i in r["records"]], ["first", "second", "Note"])
         self.assertEqual([i["kind"] for i in r["issues"]], ["speaker_notes"])
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "requires FFmpeg")
@@ -465,3 +465,60 @@ class Suite(unittest.TestCase):
             "1\n00:00:00,000 --> 00:00:01,000\nA\n2\n00:00:01,000 --> 00:00:02,000\nB"
         )
         self.assertEqual(self.kinds("video", "--srt", f), {"malformed"})
+
+    def test_feedback_chinese_prices(self):
+        rules = self.write("r", '[{"id":"F1","forbid":["380","480","980"]}]')
+        r = self.probe(
+            "feedback", rules, self.write("v", "门票三档 380，480，980 元。")
+        )
+        self.assertEqual([i["hits"] for i in r["issues"]], [[1], [1], [1]])
+
+    def test_note_watch(self):
+        r = self.probe("document", EX / "documents/pitch.pptx", "--watch", "Draft only")
+        loc = [i["at"] for i in r["issues"] if i["kind"] == "watch_term"]
+        self.assertEqual(len(loc), 1)
+        self.assertTrue(loc[0].startswith("slide 1 notes"))
+        self.assertIn("notesSlide1.xml", loc[0])
+
+    def test_blank_separator_and_repeated_index(self):
+        f = self.write(
+            "a.srt",
+            "1\n00:00:00,000 --> 00:00:01,000\nA\n   \n \t\n01\n00:00:01,000 --> 00:00:02,000\nB",
+        )
+        self.assertEqual(self.kinds("video", "--srt", f), {"duplicate_index"})
+
+    def test_nested_word_amount(self):
+        path = self.work / "box.docx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr(
+                "word/document.xml",
+                "<r><p><r><t>实际金额 2</t></r><r><pict><textbox><txbxContent><p><r><t>99</t></r></p></txbxContent></textbox></pict></r><r><t>元</t></r></p></r>",
+            )
+        r = self.probe("document", path, "--watch", "299", code=0)
+        self.assertEqual([x["text"] for x in r["records"]], ["实际金额 2元", "99"])
+
+    def test_phonetic_guide(self):
+        path = self.work / "guide.xlsx"
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr(
+                "xl/workbook.xml",
+                '<r xmlns:s="urn:ss"><sheets><sheet name="A" s:id="rId1"/></sheets></r>',
+            )
+            z.writestr(
+                "xl/_rels/workbook.xml.rels", '<r><i Id="rId1" Target="sheet.xml"/></r>'
+            )
+            z.writestr(
+                "xl/sheet.xml",
+                '<r><c r="B1" t="inlineStr"><is><t>青森</t><rPh sb="0" eb="2"><t>アオモリ</t></rPh></is></c></r>',
+            )
+        r = self.probe("document", path, code=0)
+        self.assertEqual(r["records"][0]["text"], "青森")
+
+    def test_variant(self):
+        package = self.work / "p"
+        package.mkdir()
+        self.write("p/Report.txt", "yes")
+        r = self.probe(
+            "delivery", package, "--manifest", self.write("list", "report.txt")
+        )
+        self.assertEqual(r["issues"][0]["case_or_unicode_variants"], ["Report.txt"])

@@ -9,6 +9,8 @@ from pathlib import Path
 # Limit width folding to ASCII equivalents. Compatibility folding can turn 10² into 102.
 WIDTH = {i: i - 0xFEE0 for i in range(0xFF01, 0xFF5F)}
 WIDTH[0x3000] = 32
+# A Chinese list separator between prices is not a thousands separator.
+del WIDTH[ord("，")]
 
 
 def normalize(value):

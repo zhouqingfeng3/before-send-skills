@@ -18,11 +18,15 @@ def ms(fields):
 def subtitles(path, duration, issues):
     raw = path.read_text(encoding="utf-8-sig").strip()
     latest = previous = -1
-    blocks = re.split(r"\n[ \t]*\n+", raw)
+    seen = set()
+    blocks = re.split(r"\n(?:[ \t]*\n)+", raw)
     for i, block in enumerate(blocks, 1):
         lines = block.splitlines()
         if lines and lines[0].strip().isdigit():
-            lines.pop(0)
+            index = lines.pop(0).strip().lstrip("0") or "0"
+            if index in seen:
+                issues.append({"kind": "duplicate_index", "block": i, "index": index})
+            seen.add(index)
         match = (
             re.fullmatch(STAMP + r"\s*-->\s*" + STAMP, lines[0].strip())
             if lines

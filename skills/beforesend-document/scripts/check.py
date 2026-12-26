@@ -20,8 +20,22 @@ def children(el, tag):
 
 def text(el):
     parts = []
-    for node in el.iter():
+    stack = [el]
+    while stack:
+        node = stack.pop()
         tag = local(node.tag)
+        # A nested text box has its own paragraph index. Phonetic guides are
+        # annotations on the cell or run, never part of the base value.
+        if node is not el and tag in {
+            "p",
+            "txbxContent",
+            "rPh",
+            "rt",
+            "del",
+            "moveFrom",
+        }:
+            continue
+        stack.extend(reversed(node))
         if tag == "t":
             parts.append(node.text or "")
         elif tag in ("br", "cr"):
@@ -93,6 +107,7 @@ class Office:
             )
 
     def pptx(self):
+        note_locations = {}
         for i, (_, part) in enumerate(self.ordered("ppt", "presentation", "sldId"), 1):
             root = self.xml(part)
             where = f"slide {i}"
@@ -100,16 +115,43 @@ class Office:
                 self.flag("hidden_slide", where)
             for j, p in enumerate(children(root, "p"), 1):
                 self.add(f"{where} ¶{j}", text(p))
-        for name in sorted(self.names):
-            if re.fullmatch(r"ppt/notesSlides/notesSlide\d+.xml", name):
-                for shape in children(self.xml(name), "sp"):
-                    if any(
-                        ph.get("type") in ("sldImg", "sldNum", "dt", "ftr", "hdr")
-                        for ph in children(shape, "ph")
-                    ):
-                        continue
-                    if text(shape).strip():
-                        self.flag("speaker_notes", name)
+            folder, filename = posixpath.split(part)
+            rels = posixpath.join(folder, "_rels", filename + ".rels")
+            if rels not in self.names:
+                continue
+            for rel in self.xml(rels):
+                if not rel.get("Type", "").endswith("/notesSlide"):
+                    continue
+                if rel.get("TargetMode") == "External":
+                    self.flag("external_reference", where)
+                    continue
+                target = posixpath.normpath(
+                    posixpath.join(folder, rel.get("Target", ""))
+                ).lstrip("/")
+                if target not in self.names:
+                    self.flag("missing_notes", where)
+                    continue
+                note_locations.setdefault(target, []).append(where)
+        parts = {
+            n
+            for n in self.names
+            if re.fullmatch(r"ppt/notesSlides/notesSlide\d+\.xml", n)
+        }
+        for name in sorted(parts | note_locations.keys()):
+            locations = ", ".join(note_locations.get(name, ["unmapped"]))
+            at = f"{locations} notes ({name})"
+            paragraphs = []
+            for shape in children(self.xml(name), "sp"):
+                if any(
+                    ph.get("type") in ("sldImg", "sldNum", "dt", "ftr", "hdr")
+                    for ph in children(shape, "ph")
+                ):
+                    continue
+                paragraphs.extend(text(p) for p in children(shape, "p"))
+            if any(v.strip() for v in paragraphs):
+                self.flag("speaker_notes", at)
+                for j, value in enumerate(paragraphs, 1):
+                    self.add(f"{at} ¶{j}", value)
 
     def docx(self):
         for name in ["word/document.xml"] + sorted(

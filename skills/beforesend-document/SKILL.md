@@ -13,7 +13,7 @@ Review content consistency across reports, decks, workbooks and exports. Keep a 
 
 ### Local text index
 
-`python scripts/check.py brief.docx slides.pptx figures.xlsx --watch "OldCo"` extracts located records and review flags. Repeat --watch for known legacy strings. TXT, MD and CSV use physical lines. DOCX paragraphs follow XML order including tables. PPTX slide numbers follow presentation order. XLSX gives raw values and formula cache markers, without recalculation or display formatting. Inspect hidden rows, revisions and cached figures in context. Output includes full extracted text, so keep it private.
+`python scripts/check.py brief.docx slides.pptx figures.xlsx --watch "OldCo"` extracts located records and review flags. Repeat --watch for known legacy strings. TXT, MD and CSV use physical lines. DOCX paragraphs follow XML order including tables. PPTX slide numbers follow presentation order. Speaker notes are indexed separately via slide relationships. Never treat presenter-only notes as on-screen text. Comments are flagged at part level only. XLSX gives raw values and formula cache markers, without recalculation or display formatting. Inspect hidden rows, revisions and cached figures in context. Output includes full extracted text, so keep it private.
 
 This is a partial OOXML index. It skips binary objects, layout, some annotations, master content, charts, images and metadata. It does not compare business facts itself. A file marked incomplete may have partial records. Treat them as leads. Use small trusted files only (UTF-8 XML, up to 128 MiB expanded per archive).
 

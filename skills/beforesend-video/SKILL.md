@@ -13,7 +13,7 @@ Check a final cut against captions, approved facts, cover and publishing copy. I
 
 ### Independent probes
 
-- `python scripts/check.py --srt captions.srt --duration 12.4` checks UTF-8 SubRip blocks, overlaps, ordering, empty cues and end overruns. Pass known runtime in seconds. Without --duration, end bounds are unchecked even with --media.
+- `python scripts/check.py --srt captions.srt --duration 12.4` checks UTF-8 SubRip blocks, overlaps, duplicate cue indices, ordering, empty cues and end overruns. Pass known runtime in seconds. Without --duration, end bounds are unchecked even with --media.
 - `python scripts/check.py --media cut.mp4` requires a local FFmpeg on PATH. Use trusted local MP4/MOV files. The first non-cover video and first available audio are scanned for near-black intervals ≥0.5 s and silence below −50 dB for ≥1 s. Times are seconds. End-of-file timing assumes constant frame duration. For variable frame rates verify the final interval manually. Pair silence start/end events and check against playback, especially for offset tracks. The scan times out at 600 seconds. It does not perform speech recognition, OCR or caption alignment.
 - Run separately so a missing decoder cannot hide subtitle results.
 

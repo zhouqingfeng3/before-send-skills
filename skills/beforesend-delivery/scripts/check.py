@@ -92,7 +92,12 @@ def check():
         issues.append({"kind": "no_files"})
     if expected:
         for name in sorted(expected - files.keys()):
-            issues.append({"kind": "missing", "path": name})
+            item = {"kind": "missing", "path": name}
+            similar = folded.get(unicodedata.normalize("NFC", name).casefold(), [])
+            candidates = [n for n in similar if n in files]
+            if candidates:
+                item["case_or_unicode_variants"] = candidates
+            issues.append(item)
         for name in sorted(files.keys() - expected):
             issues.append({"kind": "extra", "path": name})
     else:
