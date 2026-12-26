@@ -25,12 +25,16 @@ def subtitles(path, duration, issues):
     for i, block in enumerate(blocks, 1):
         lines = block.splitlines()
         if lines and lines[0].strip().isdecimal():
-            index = lines.pop(0).strip().lstrip("0") or "0"
+            index = int(lines.pop(0).strip())
             if index in seen:
-                issues.append({"kind": "duplicate_index", "block": i, "index": index})
-            elif int(index) < last_index:
-                issues.append({"kind": "reversed_index", "block": i, "index": index})
-            last_index = int(index)
+                issues.append(
+                    {"kind": "duplicate_index", "block": i, "index": str(index)}
+                )
+            elif index < last_index:
+                issues.append(
+                    {"kind": "reversed_index", "block": i, "index": str(index)}
+                )
+            last_index = index
             seen.add(index)
         match = (
             re.fullmatch(STAMP + r"\s*-->\s*" + STAMP, lines[0].strip())

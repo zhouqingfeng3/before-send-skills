@@ -541,3 +541,10 @@ class Suite(unittest.TestCase):
             self.write("manifest", "manifest\nfile"),
             code=2,
         )
+
+    def test_equivalent_cue_numbers(self):
+        f = self.write(
+            "numbers.srt",
+            "６\n00:00:00,000 --> 00:00:01,000\nA\n\n06\n00:00:01,000 --> 00:00:02,000\nB",
+        )
+        self.assertEqual(self.kinds("video", "--srt", f), {"duplicate_index"})
