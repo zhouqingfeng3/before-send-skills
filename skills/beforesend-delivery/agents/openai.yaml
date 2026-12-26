@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 交付清点"
+  short_description: "核对交付目录的清单、缺件、重复版本、空文件与内部材料"
+  default_prompt: "用 $beforesend-delivery 请对照交付清单检查文件夹，列出缺件和不应外发的文件。"

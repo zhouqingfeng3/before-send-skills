@@ -1,0 +1,2 @@
+Export 1080x1440. Title OPEN STUDIO. 1 May 2027, 14:00. Early bird CNY 299.
+QR should encode the exact address in expected.txt. No crop template supplied.

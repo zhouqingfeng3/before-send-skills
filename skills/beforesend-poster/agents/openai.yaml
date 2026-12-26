@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 海报校样"
+  short_description: "按定稿核对单张海报的文案、导出尺寸、裁切与二维码风险"
+  default_prompt: "用 $beforesend-poster 请按定稿检查海报，标出错字、裁切风险和二维码核验状态。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 活动核对"
+  short_description: "对照活动各渠道的日期、时间、地点、报名入口和收费信息"
+  default_prompt: "用 $beforesend-event 请核对活动海报、报名表和推文，列出冲突及受影响渠道。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 文档核对"
+  short_description: "核对多份文档的数字、单位、旧版信息和未清理的批注修订"
+  default_prompt: "用 $beforesend-document 请对照表格检查报告与演示稿，注明冲突位置和未覆盖项。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 视频质检"
+  short_description: "按时间码核对视频字幕、口播、商品信息及异常黑屏或静音"
+  default_prompt: "用 $beforesend-video 请检查视频和字幕，标出可复现的时间点及检查盲区。"

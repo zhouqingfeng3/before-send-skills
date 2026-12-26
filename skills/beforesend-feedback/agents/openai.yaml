@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeforeSend · 改稿验收"
+  short_description: "核对客户逐条修改意见，标明已改、遗漏、撤回和待确认项"
+  default_prompt: "用 $beforesend-feedback 请按客户反馈核对新版，给出逐条证据和回复草稿。"
